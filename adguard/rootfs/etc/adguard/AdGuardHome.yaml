@@ -1,4 +1,16 @@
+# The version of AdGuard Home's configuration format this is written in. Without
+# it, AdGuard Home takes this for a configuration from its very early days, and
+# in converting that, drops the addresses this app has collected to answer DNS
+# on. It would then only listen inside of this app until the next restart.
+schema_version: 35
 dns:
   port: 53
-  bootstrap_dns: 1.1.1.1:53
+  bootstrap_dns:
+    - 1.1.1.1:53
   use_private_ptr_resolvers: false
+filtering:
+  safe_search:
+    enabled: true
+clients:
+  runtime_sources:
+    rdns: false
