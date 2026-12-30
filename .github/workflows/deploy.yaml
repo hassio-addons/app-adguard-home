@@ -19,13 +19,13 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: hassio-addons/workflows/.github/workflows/app-ci.yaml@e0c532a7b0fb264b3ff0c718c2c0308a0c8c1390 # v4.0.0
+    uses: hassio-addons/workflows/.github/workflows/app-ci.yaml@4846a7b2df6632845f3be49d98aa638546d99d89 # v5.0.1
 
   deploy:
     needs: ci
     permissions:
       contents: read
       packages: write
-    uses: hassio-addons/workflows/.github/workflows/app-deploy.yaml@e0c532a7b0fb264b3ff0c718c2c0308a0c8c1390 # v4.0.0
+    uses: hassio-addons/workflows/.github/workflows/app-deploy.yaml@4846a7b2df6632845f3be49d98aa638546d99d89 # v5.0.1
     secrets:
       DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}

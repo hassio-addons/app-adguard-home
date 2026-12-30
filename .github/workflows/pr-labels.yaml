@@ -14,4 +14,4 @@ permissions: {}
 
 jobs:
   workflows:
-    uses: hassio-addons/workflows/.github/workflows/pr-labels.yaml@e0c532a7b0fb264b3ff0c718c2c0308a0c8c1390 # v4.0.0
+    uses: hassio-addons/workflows/.github/workflows/pr-labels.yaml@4846a7b2df6632845f3be49d98aa638546d99d89 # v5.0.1
