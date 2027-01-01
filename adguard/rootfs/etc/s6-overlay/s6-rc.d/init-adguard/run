@@ -60,7 +60,7 @@ if ! config_is_valid "${CONFIG}"; then
 fi
 
 port=$(bashio::app.port "53/udp") \
-  yq e --inplace '.dns.port = env(port)' "${CONFIG}" \
+    yq e --inplace '.dns.port = env(port)' "${CONFIG}" \
     || bashio::exit.nok 'Failed updating AdGuardHome DNS port'
 
 # Hosts served for blocked safe browsing and parental control requests.
@@ -68,28 +68,27 @@ port=$(bashio::app.port "53/udp") \
 # Only applied when set, an unset option leaves the current value untouched.
 if bashio::config.has_value 'safebrowsing_block_host'; then
     host=$(bashio::config 'safebrowsing_block_host') \
-      yq e --inplace '.dns.safebrowsing_block_host = env(host)' "${CONFIG}" \
+        yq e --inplace '.dns.safebrowsing_block_host = env(host)' "${CONFIG}" \
         || bashio::exit.nok 'Failed updating AdGuardHome safe browsing block host'
 fi
 
 if bashio::config.has_value 'parental_block_host'; then
     host=$(bashio::config 'parental_block_host') \
-      yq e --inplace '.dns.parental_block_host = env(host)' "${CONFIG}" \
+        yq e --inplace '.dns.parental_block_host = env(host)' "${CONFIG}" \
         || bashio::exit.nok 'Failed updating AdGuardHome parental block host'
 fi
-
 
 # Bump schema version in case this is an upgrade path
 schema_version=$(yq e '.schema_version // ""' "${CONFIG}")
 if bashio::var.has_value "${schema_version}"; then
-    if (( schema_version == 7 )); then
+    if ((schema_version == 7)); then
         # Clean up old interface bind formats
         yq --inplace e 'del(.dns.bind_host)' "${CONFIG}"
         yq --inplace e '.schema_version = 8' "${CONFIG}"
     fi
 
     # Warn if this is an upgrade from below schema version 7, skip further process
-    if (( schema_version < 7 )); then
+    if ((schema_version < 7)); then
         # Ensure dummy value exists so AdGuard doesn't kill itself during migration
         yq --inplace e '.dns.bind_host = "127.0.0.1"' "${CONFIG}"
         bashio::log.warning
@@ -130,13 +129,13 @@ function has_usable_address() {
 # it is still waiting on a DHCP lease. An address that only shows up later is
 # never picked up, leaving AdGuard Home listening on localhost alone until the
 # app is restarted by hand.
-for (( waited = 0; waited < NETWORK_WAIT_SECONDS; waited += NETWORK_POLL_SECONDS )); do
+for ((waited = 0; waited < NETWORK_WAIT_SECONDS; waited += NETWORK_POLL_SECONDS)); do
     if has_usable_address; then
         network_ready="true"
         break
     fi
 
-    if (( waited == 0 )); then
+    if ((waited == 0)); then
         bashio::log.info "Waiting for the host network to become available..."
     fi
 
@@ -171,10 +170,10 @@ for interface in "${interfaces[@]}"; do
     for host in $(bashio::network.ipv6_address "${interface}"); do
         part="${host%%:*}"
         # The decimal values for 0xfd & 0xa2
-        fd=$(( (0x$part) / 256 ))
-        a2=$(( (0x$part) % 256 ))
+        fd=$(((0x$part) / 256))
+        a2=$(((0x$part) % 256))
         # fe80::/10 according to RFC 4193 -> Local link. Add interface to bind to
-        if (( (fd == 254) && ( (a2 & 192) == 128) )); then
+        if (((fd == 254) && ((a2 & 192) == 128))); then
             hosts+=("${host%/*}%${interface}")
         else
             # Remove the netmask (for example /64) from the address
@@ -199,14 +198,14 @@ for host in "${hosts[@]}"; do
 
     if [[ "${host}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 
-      # 169.254.0.0/16 according to RFC 3927 -> Local link. Skip it
-      if [[ "${host}" == 169.254.* ]]; then
-        continue
-      fi
+        # 169.254.0.0/16 according to RFC 3927 -> Local link. Skip it
+        if [[ "${host}" == 169.254.* ]]; then
+            continue
+        fi
     fi
 
     host="${host}" yq --inplace e \
-      '.dns.bind_hosts += [env(host)]' "${CONFIG}" \
+        '.dns.bind_hosts += [env(host)]' "${CONFIG}" \
         || bashio::exit.nok 'Failed updating AdGuardHome host'
 done
 
