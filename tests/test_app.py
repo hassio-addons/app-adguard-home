@@ -167,6 +167,19 @@ async def test_is_discovered(start_app: StartApp, supervisor: Supervisor) -> Non
     }
 
 
+async def test_stops_if_adguard_home_cannot_start(
+    start_app: StartApp, supervisor: Supervisor
+) -> None:
+    """Home Assistant hears it right away, here as another device has the address."""
+    await supervisor.respond(
+        "/network/interface/eth0/info",
+        {"ipv4": {"address": ["192.0.2.2/24"]}, "ipv6": {"address": []}},
+    )
+    app = await start_app()
+    assert await app.wait_for_exit(timeout=30) == 1
+    assert "192.0.2.2" in await app.logs()
+
+
 @pytest.mark.app(files={CONFIG: "", f"{CONFIG}.bak": DEFAULT_CONFIG + RULES})
 async def test_restores_a_damaged_configuration(app: App) -> None:
     """The user keeps their settings if the file is damaged, like by a power outage."""

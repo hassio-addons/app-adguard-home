@@ -6,8 +6,16 @@
 # ==============================================================================
 declare config
 
-# Wait for AdGuard Home to become available
-bashio::net.wait_for 45158 127.0.0.1 300
+# Wait for AdGuard Home to become available. If it crashes instead, it doesn't
+# start again, and the app can only stop once this script ends.
+for ((waited = 0; waited < 300; waited++)); do
+    if bashio::net.wait_for 45158 127.0.0.1 1; then
+        break
+    fi
+    if [[ "$(s6-svstat -o wantedup /run/service/adguard)" == "false" ]]; then
+        bashio::exit.ok
+    fi
+done
 
 config=$(
     bashio::var.json \
