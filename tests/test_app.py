@@ -137,6 +137,49 @@ async def test_encryption_of_adguard_home(app: App) -> None:
     assert ipv4_address(response.body) == "192.0.2.10"
 
 
+async def check_web_interface(app: App) -> None:
+    """Check that only direct access needs a user of Home Assistant."""
+    status = "/control/status"
+    response = await app.ingress.get(status)
+    assert response.ok, response.text
+    assert response.json()["running"] is True
+    assert (await app.port(80).get(status)).status == 401
+    assert (
+        await app.port(80).get(status, auth=("homeassistant", "wrong"))
+    ).status == 401
+
+
+@pytest.mark.parametrize(
+    "encryption",
+    [
+        ENCRYPTION.replace("fullchain.pem", "missing.pem"),
+        ENCRYPTION.replace("fullchain.pem", "privkey.pem"),
+        ENCRYPTION.replace("fullchain.pem", "missing.pem") + "  force_https: true\n",
+    ],
+    ids=["missing", "damaged", "only_https"],
+)
+async def test_encryption_with_a_bad_certificate(
+    start_app: StartApp, encryption: str
+) -> None:
+    """The user can still get in to change it, and devices keep their DNS."""
+    app = await start_app(files={CONFIG: DEFAULT_CONFIG + RULES + encryption})
+    await app.wait_until_ready()
+    await check_web_interface(app)
+    assert await resolve(app, "nas.example") == "192.0.2.10"
+
+
+@pytest.mark.app(files={CONFIG: DEFAULT_CONFIG + RULES + ENCRYPTION})
+async def test_turns_encryption_off(app: App) -> None:
+    """The web interface doesn't go away with it, also not until a restart."""
+    settings = (await app.ingress.get("/control/tls/status")).json()
+    settings["enabled"] = False
+    response = await app.ingress.post("/control/tls/configure", json=settings)
+    assert response.ok, response.text
+    await check_web_interface(app)
+    await app.restart()
+    await check_web_interface(app)
+
+
 @pytest.mark.app(
     options={
         "safebrowsing_block_host": "unsafe.example",
