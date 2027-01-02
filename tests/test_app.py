@@ -137,6 +137,19 @@ async def test_encryption_of_adguard_home(app: App) -> None:
     assert ipv4_address(response.body) == "192.0.2.10"
 
 
+@pytest.mark.app(
+    options={
+        "safebrowsing_block_host": "unsafe.example",
+        "parental_block_host": "family.example",
+    }
+)
+async def test_block_hosts(app: App) -> None:
+    """AdGuard Home uses them, as it drops what it doesn't know from its file."""
+    hosts = ".filtering | (.safebrowsing_block_host, .parental_block_host)"
+    found = await app.run("yq", hosts, CONFIG)
+    assert found.split() == ["unsafe.example", "family.example"]
+
+
 async def test_missing_certificate(start_app: StartApp) -> None:
     """The app tells what is wrong, instead of only not starting."""
     app = await start_app(options={"certfile": "missing.pem"})

@@ -68,13 +68,13 @@ port=$(bashio::app.port "53/udp") \
 # Only applied when set, an unset option leaves the current value untouched.
 if bashio::config.has_value 'safebrowsing_block_host'; then
     host=$(bashio::config 'safebrowsing_block_host') \
-        yq e --inplace '.dns.safebrowsing_block_host = env(host)' "${CONFIG}" \
+        yq e --inplace '.filtering.safebrowsing_block_host = env(host)' "${CONFIG}" \
         || bashio::exit.nok 'Failed updating AdGuardHome safe browsing block host'
 fi
 
 if bashio::config.has_value 'parental_block_host'; then
     host=$(bashio::config 'parental_block_host') \
-        yq e --inplace '.dns.parental_block_host = env(host)' "${CONFIG}" \
+        yq e --inplace '.filtering.parental_block_host = env(host)' "${CONFIG}" \
         || bashio::exit.nok 'Failed updating AdGuardHome parental block host'
 fi
 
